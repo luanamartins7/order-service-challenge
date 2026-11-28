@@ -196,6 +196,7 @@
                 <th scope="col" class="num">Off</th>
                 <th scope="col">Applies to</th>
                 <th scope="col">Expires</th>
+                <th scope="col">Limits</th>
               </tr>
             </thead>
             <tbody id="coupons-body"></tbody>
@@ -222,6 +223,14 @@
           <select id="coupon-scope" class="w-md">
             <option value="">Whole purchase</option>
           </select>
+        </label>
+        <label class="field">
+          <span>Max uses in total (optional)</span>
+          <input id="coupon-max-redemptions" class="w-sm" type="text" inputmode="numeric" autocomplete="off" placeholder="No limit">
+        </label>
+        <label class="field">
+          <span>Max uses per customer (optional)</span>
+          <input id="coupon-max-per-customer" class="w-sm" type="text" inputmode="numeric" autocomplete="off" placeholder="No limit">
         </label>
         <div class="row">
           <button type="button" class="primary" id="create-coupon">Create coupon</button>
@@ -753,6 +762,14 @@ function loadCoupons() {
   });
 }
 
+// Human-readable usage limits; a coupon without limits shows "No limit".
+function describeLimits(c) {
+  var parts = [];
+  if (c.maxRedemptions !== null && c.maxRedemptions !== undefined) parts.push(c.maxRedemptions + ' uses in total');
+  if (c.maxPerCustomer !== null && c.maxPerCustomer !== undefined) parts.push(c.maxPerCustomer + ' per customer');
+  return parts.length === 0 ? 'No limit' : parts.join(', ');
+}
+
 function renderCoupons(coupons) {
   var tbody = $('coupons-body');
   clear(tbody);
@@ -761,7 +778,8 @@ function renderCoupons(coupons) {
       el('td', { className: 'mono', text: show(c.code) }),
       el('td', { className: 'num', text: show(c.percentOff) + '%' }),
       el('td', { text: c.productId === null ? 'Whole purchase' : 'Product ' + show(c.productSku) }),
-      el('td', { className: 'mono', text: show(c.expiresAt) })
+      el('td', { className: 'mono', text: show(c.expiresAt) }),
+      el('td', { text: describeLimits(c) })
     ));
   });
 
@@ -778,7 +796,9 @@ function createCoupon() {
     code: $('coupon-code').value,
     percentOff: raw($('coupon-percent').value),
     expiresAt: $('coupon-expires').value || null,
-    productId: scope === '' ? null : raw(scope)
+    productId: scope === '' ? null : raw(scope),
+    maxRedemptions: raw($('coupon-max-redemptions').value),
+    maxPerCustomer: raw($('coupon-max-per-customer').value)
   };
   btn.disabled = true;
   api('POST', '/coupons', body)
@@ -789,6 +809,8 @@ function createCoupon() {
         $('coupon-percent').value = '';
         $('coupon-expires').value = '';
         $('coupon-scope').value = '';
+        $('coupon-max-redemptions').value = '';
+        $('coupon-max-per-customer').value = '';
       } else {
         setMsg('coupons-msg', errorText(res), 'err');
       }

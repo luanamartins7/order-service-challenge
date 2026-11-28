@@ -97,6 +97,19 @@ curl -s -X POST localhost:8080/coupons \
 ```
 
 Omit `productId` (or send `null`) for a whole-purchase coupon. Codes are stored in upper case. Creating a coupon fails with 422 if the code already exists or the expiry date is not in the future, and with 404 if the product does not exist.
+
+Coupons can also carry usage limits, both optional (omit them or send `null` for no limit):
+
+- `maxRedemptions`: how many orders can use the coupon in total.
+- `maxPerCustomer`: how many orders one customer can use it for.
+
+```bash
+curl -s -X POST localhost:8080/coupons \
+  -H 'Content-Type: application/json' \
+  -d '{"code": "ONCE10", "percentOff": 10, "expiresAt": "2099-12-31", "maxRedemptions": 100, "maxPerCustomer": 1}'
+```
+
+An order that would exceed a limit is rejected with 422. Cancelled orders do not count towards a limit, so cancelling an order frees its redemption.
 5. Cancelling an order returns the items' quantities to stock.
 6. A cancelled order cannot be cancelled again.
 

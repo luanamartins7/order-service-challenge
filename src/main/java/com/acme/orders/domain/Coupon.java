@@ -36,6 +36,14 @@ public class Coupon {
     @JoinColumn(name = "product_id")
     private Product product;
 
+    /** Maximum number of non-cancelled orders that may use this coupon; null means unlimited. */
+    @Column(name = "max_redemptions")
+    private Integer maxRedemptions;
+
+    /** Maximum number of non-cancelled orders one customer may use this coupon for; null means unlimited. */
+    @Column(name = "max_per_customer")
+    private Integer maxPerCustomer;
+
     protected Coupon() {
     }
 
@@ -44,10 +52,25 @@ public class Coupon {
     }
 
     public Coupon(String code, int percentOff, LocalDate expiresAt, Product product) {
+        this(code, percentOff, expiresAt, product, null, null);
+    }
+
+    public Coupon(String code, int percentOff, LocalDate expiresAt, Product product,
+                  Integer maxRedemptions, Integer maxPerCustomer) {
         this.code = code;
         this.percentOff = percentOff;
         this.expiresAt = expiresAt;
         this.product = product;
+        this.maxRedemptions = maxRedemptions;
+        this.maxPerCustomer = maxPerCustomer;
+    }
+
+    public Integer getMaxRedemptions() {
+        return maxRedemptions;
+    }
+
+    public Integer getMaxPerCustomer() {
+        return maxPerCustomer;
     }
 
     /** Codes are stored and matched in upper case, without surrounding spaces. */

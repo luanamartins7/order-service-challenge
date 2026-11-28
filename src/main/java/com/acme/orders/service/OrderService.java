@@ -54,12 +54,13 @@ public class OrderService {
 
         if (request.couponCode() != null && !request.couponCode().isBlank()) {
             String code = Coupon.normalizeCode(request.couponCode());
-            Coupon coupon = couponRepository.findByCode(code)
+            Coupon coupon = couponRepository.findByCodeForUpdate(code)
                     .orElseThrow(() -> new NotFoundException("Coupon not found: " + code));
             pricingService.validate(coupon);
             if (!pricingService.appliesTo(order, coupon)) {
                 throw new BusinessException("Coupon " + code + " does not apply to any product in this order");
             }
+            checkUsageLimits(coupon, request.customerId());
             order.setCoupon(coupon);
             order.setDiscount(pricingService.discountFor(order, coupon));
         }
@@ -67,6 +68,22 @@ public class OrderService {
         Order saved = orderRepository.save(order);
         log.info("Order {} created for customer {}", saved.getId(), saved.getCustomerId());
         return saved;
+    }
+
+    /**
+     * Rejects the coupon once it has reached its total or per-customer limit. Cancelled orders do not count,
+     * so cancelling an order frees its redemption again. Called while the coupon row is locked.
+     */
+    private void checkUsageLimits(Coupon coupon, Long customerId) {
+        if (coupon.getMaxRedemptions() != null
+                && orderRepository.countByCouponAndStatusNot(coupon, OrderStatus.CANCELLED) >= coupon.getMaxRedemptions()) {
+            throw new BusinessException("Coupon " + coupon.getCode() + " has reached its usage limit");
+        }
+        if (coupon.getMaxPerCustomer() != null
+                && orderRepository.countByCouponAndCustomerIdAndStatusNot(coupon, customerId, OrderStatus.CANCELLED)
+                >= coupon.getMaxPerCustomer()) {
+            throw new BusinessException("Coupon " + coupon.getCode() + " has already been used the maximum number of times by this customer");
+        }
     }
 
     public Order get(Long id) {
