@@ -67,4 +67,22 @@ class OrderApiTest {
         mvc.perform(get("/orders/999999"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void returns404ForUnknownProductInOrder() throws Exception {
+        String body = """
+                {
+                  "customerId": 7,
+                  "items": [
+                    { "productId": 999999, "quantity": 1 }
+                  ]
+                }
+                """;
+
+        mvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Product not found: 999999"));
+    }
 }
